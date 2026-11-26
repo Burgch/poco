@@ -582,7 +582,7 @@ int WebSocketImpl::peekSomeBytes(char* buffer, int length)
 		std::memcpy(buffer, _buffer.begin() + _bufferOffset, n);
 		if (length > n)
 		{
-			int rc = _pStreamSocketImpl->receiveBytes(buffer + n, length - n);
+			int rc = receiveHeaderBytes(buffer + n, length - n);
 			if (rc > 0) 
 			{
 				std::size_t currentSize = _buffer.size();
@@ -590,28 +590,35 @@ int WebSocketImpl::peekSomeBytes(char* buffer, int length)
 				std::memcpy(_buffer.begin() + currentSize, buffer + n, rc);
 				n += rc;
 			}
-			else if (rc == 0)
-			{
-				_peerClosed = true;
-			}
 		}
 		return n;
 	}
 	else
 	{
-		int rc = _pStreamSocketImpl->receiveBytes(buffer, length);
+		int rc = receiveHeaderBytes(buffer, length);
 		if (rc > 0)
 		{
 			_buffer.resize(rc);
 			std::memcpy(_buffer.begin(), buffer, rc);
 			_bufferOffset = 0;
 		}
-		else if (rc == 0)
-		{
-			_peerClosed = true;
-		}
 		return rc;
 	}
+}
+
+
+int WebSocketImpl::receiveHeaderBytes(char* buffer, int length)
+{
+	int rc = _pStreamSocketImpl->receiveBytes(buffer, length);
+	if (rc == 0)
+	{
+		_peerClosed = true;
+	}
+	else if (rc < 0 && getBlocking())
+	{
+		throw NetException("Error receiving WebSocket frame header", Poco::format("receive returned %d", rc), rc);
+	}
+	return rc;
 }
 
 

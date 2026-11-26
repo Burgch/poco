@@ -40,6 +40,8 @@ public:
 	void testPayloadTooBigRejectedBeforeMask();
 	void testPeerCloseAfterPartialHeader();
 	void testPeerCloseAfterPartialHeaderNB();
+	void testReceiveError();
+	void testReceiveErrorNB();
 	void testMalformedFrameUnmaskedClient();
 	void testMalformedFrameRSV1Default();
 	void testMalformedFrameRSV2Default();
@@ -65,6 +67,7 @@ public:
 private:
 	void testOneLargeFrame(int msgSize);
 	void peerCloseAfterPartialHeader(bool blocking);
+	void receiveError(const std::string& data, bool intoBuffer, bool blocking);
 	Poco::Net::StreamSocket connectWebSocket(const Poco::Net::SocketAddress& addr);
 	int sendServerFrame(const std::string& frameBytes, int allowedRSV = 0, int bufferSize = 256, int* pFlags = nullptr, int* pReceived = nullptr);
 };

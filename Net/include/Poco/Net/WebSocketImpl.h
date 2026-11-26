@@ -176,6 +176,11 @@ protected:
 	[[nodiscard]] int receiveNBytes(void* buffer, int length);
 	[[nodiscard]] int receiveSomeBytes(char* buffer, int length);
 	[[nodiscard]] int peekSomeBytes(char* buffer, int length);
+	[[nodiscard]] int receiveHeaderBytes(char* buffer, int length);
+		/// Called by peekSomeBytes() to receive from the underlying socket.
+		/// Marks the peer as closed if the receive returns 0. In blocking
+		/// mode, throws a NetException if the receive fails, which the
+		/// blocking receiveBytes() would otherwise retry forever.
 	~WebSocketImpl() override;
 
 private:

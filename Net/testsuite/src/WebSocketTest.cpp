@@ -12,6 +12,7 @@
 #include "CppUnit/TestCaller.h"
 #include "CppUnit/TestSuite.h"
 #include "Poco/Net/WebSocket.h"
+#include "Poco/Net/WebSocketImpl.h"
 #include "Poco/Net/SocketStream.h"
 #include "Poco/Net/HTTPClientSession.h"
 #include "Poco/Net/HTTPServer.h"
@@ -23,6 +24,8 @@
 #include "Poco/Net/HTTPServerRequestImpl.h"
 #include "Poco/Net/ServerSocket.h"
 #include "Poco/Net/StreamSocket.h"
+#include "Poco/Net/SocketImpl.h"
+#include "Poco/Net/StreamSocketImpl.h"
 #include "Poco/Net/NetException.h"
 #include "Poco/Thread.h"
 #include "Poco/Timestamp.h"
@@ -33,7 +36,11 @@
 #include "Poco/SharedPtr.h"
 #include "Poco/AutoPtr.h"
 #include "Poco/RefCountedObject.h"
+#include "Poco/Exception.h"
+#include <algorithm>
 #include <atomic>
+#include <cstring>
+#include <utility>
 
 
 using Poco::Net::HTTPClientSession;
@@ -293,6 +300,60 @@ namespace
 		}
 		return frame;
 	}
+
+	class ErrorAfterDataSocketImpl: public Poco::Net::StreamSocketImpl
+		/// A socket that returns the given bytes, then fails every receive
+		/// with -1, as a broken transport can.
+	{
+	public:
+		static constexpr int MAX_ERRORS = 1000;
+
+		ErrorAfterDataSocketImpl(std::string data, bool blocking):
+			_data(std::move(data)),
+			_blocking(blocking)
+		{
+		}
+
+		ErrorAfterDataSocketImpl() = delete;
+
+		ErrorAfterDataSocketImpl(const ErrorAfterDataSocketImpl&) = delete;
+		ErrorAfterDataSocketImpl(ErrorAfterDataSocketImpl&&) = delete;
+		ErrorAfterDataSocketImpl& operator = (const ErrorAfterDataSocketImpl&) = delete;
+		ErrorAfterDataSocketImpl& operator = (ErrorAfterDataSocketImpl&&) = delete;
+
+		using Poco::Net::StreamSocketImpl::receiveBytes;
+
+		int receiveBytes(void* buffer, int length, int) override
+		{
+			if (!_data.empty())
+			{
+				int n = std::min(length, static_cast<int>(_data.size()));
+				std::memcpy(buffer, _data.data(), n);
+				_data.erase(0, n);
+				return n;
+			}
+			if (++_errors > MAX_ERRORS) throw Poco::TimeoutException("receive retried after error");
+			return -1;
+		}
+
+		[[nodiscard]] bool getBlocking() const override
+		{
+			return _blocking;
+		}
+
+		[[nodiscard]] int errors() const
+		{
+			return _errors;
+		}
+
+	protected:
+		~ErrorAfterDataSocketImpl() override = default;
+
+	private:
+		std::string _data;
+		const bool _blocking;
+		int _errors = 0;
+	};
 }
 
 
@@ -624,6 +685,53 @@ void WebSocketTest::peerCloseAfterPartialHeader(bool blocking)
 
 	ws.close();
 	server.stop();
+}
+
+
+void WebSocketTest::testReceiveError()
+{
+	receiveError(std::string(), false, true);
+	receiveError(std::string(), true, true);
+	receiveError(std::string("\x81\x84", 2), false, true);
+	receiveError(std::string("\x81\x84", 2), true, true);
+}
+
+
+void WebSocketTest::testReceiveErrorNB()
+{
+	receiveError(std::string(), false, false);
+	receiveError(std::string(), true, false);
+	receiveError(std::string("\x81\x84", 2), false, false);
+	receiveError(std::string("\x81\x84", 2), true, false);
+}
+
+
+void WebSocketTest::receiveError(const std::string& data, bool intoBuffer, bool blocking)
+{
+	Poco::AutoPtr<ErrorAfterDataSocketImpl> pSocketImpl = new ErrorAfterDataSocketImpl(data, blocking);
+	HTTPClientSession session;
+	Poco::AutoPtr<Poco::Net::WebSocketImpl> pWebSocketImpl = new Poco::Net::WebSocketImpl(pSocketImpl, session, false);
+	int n = 0;
+	try
+	{
+		if (intoBuffer)
+		{
+			Poco::Buffer<char> buffer(0);
+			n = pWebSocketImpl->receiveBytes(buffer, 0, 0);
+		}
+		else
+		{
+			char buffer[64];
+			n = pWebSocketImpl->receiveBytes(buffer, sizeof(buffer), 0);
+		}
+		if (blocking) fail("a failed receive in blocking mode must throw, not be retried");
+	}
+	catch (Poco::Net::NetException&)
+	{
+		if (!blocking) fail("a failed receive in non-blocking mode must return -1");
+	}
+	if (!blocking) assertEqual (-1, n);
+	assertEqual (1, pSocketImpl->errors());
 }
 
 
@@ -1213,6 +1321,8 @@ CppUnit::Test* WebSocketTest::suite()
 	CppUnit_addTest(pSuite, WebSocketTest, testPayloadTooBigRejectedBeforeMask);
 	CppUnit_addTest(pSuite, WebSocketTest, testPeerCloseAfterPartialHeader);
 	CppUnit_addTest(pSuite, WebSocketTest, testPeerCloseAfterPartialHeaderNB);
+	CppUnit_addTest(pSuite, WebSocketTest, testReceiveError);
+	CppUnit_addTest(pSuite, WebSocketTest, testReceiveErrorNB);
 	CppUnit_addTest(pSuite, WebSocketTest, testMalformedFrameUnmaskedClient);
 	CppUnit_addTest(pSuite, WebSocketTest, testMalformedFrameRSV1Default);
 	CppUnit_addTest(pSuite, WebSocketTest, testMalformedFrameRSV2Default);
