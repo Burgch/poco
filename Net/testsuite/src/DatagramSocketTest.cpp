@@ -20,6 +20,7 @@
 #include "Poco/Stopwatch.h"
 #include "Poco/Thread.h"
 #include <cstring>
+#include <iostream>
 
 
 using Poco::Net::Socket;
@@ -36,6 +37,29 @@ using Poco::TimeoutException;
 using Poco::InvalidArgumentException;
 using Poco::IOException;
 using Poco::Thread;
+
+
+#ifdef POCO_HAVE_IPv6
+namespace
+{
+	bool haveIPv6Loopback()
+		/// Returns true if a datagram socket can be bound to ::1.
+		/// An IPv6 stack does not guarantee that the loopback interface has that address.
+	{
+		try
+		{
+			DatagramSocket sock(SocketAddress::IPv6);
+			sock.bind6(SocketAddress("::1", 0), false, false, false);
+			return true;
+		}
+		catch (Poco::Net::NetException&)
+		{
+			std::cout << "IPv6 loopback address ::1 not available, IPv6 checks skipped." << std::endl;
+			return false;
+		}
+	}
+}
+#endif
 
 
 DatagramSocketTest::DatagramSocketTest(const std::string& name): CppUnit::TestCase(name)
@@ -278,6 +302,9 @@ void DatagramSocketTest::testReuseAddressPortSpecific()
 {
 	Poco::UInt16 port = getFreePort(SocketAddress::IPv4, 1234);
 	assertTrue(port >= 1234);
+#ifdef POCO_HAVE_IPv6
+	const bool ipv6Loopback = haveIPv6Loopback();
+#endif
 
 	// reuse
 	{
@@ -288,9 +315,12 @@ void DatagramSocketTest::testReuseAddressPortSpecific()
 		ds2.bind(SocketAddress("127.0.0.1", port), true);
 		assertTrue(ds2.getReuseAddress());
 #ifdef POCO_HAVE_IPv6
-		DatagramSocket ds3(SocketAddress::IPv6);
-		ds3.bind6(SocketAddress("::1", port), true, true, false);
-		assertTrue(ds3.getReuseAddress());
+		if (ipv6Loopback)
+		{
+			DatagramSocket ds3(SocketAddress::IPv6);
+			ds3.bind6(SocketAddress("::1", port), true, true, false);
+			assertTrue(ds3.getReuseAddress());
+		}
 #endif
 	}
 
@@ -308,6 +338,7 @@ void DatagramSocketTest::testReuseAddressPortSpecific()
 		catch (Poco::IOException&) {}
 
 #ifdef POCO_HAVE_IPv6
+		if (ipv6Loopback)
 		{
 			DatagramSocket ds1(SocketAddress::IPv6);
 			ds1.bind6(SocketAddress("::", port), false, false, true);
