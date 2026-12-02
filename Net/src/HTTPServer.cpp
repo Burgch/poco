@@ -40,7 +40,17 @@ HTTPServer::HTTPServer(HTTPRequestHandlerFactory::Ptr pFactory, Poco::ThreadPool
 }
 
 
-HTTPServer::~HTTPServer() = default;
+HTTPServer::~HTTPServer()
+{
+	try
+	{
+		stopAll(true);
+	}
+	catch (...)
+	{
+		poco_unexpected();
+	}
+}
 
 
 void HTTPServer::stopAll(bool abortCurrent)

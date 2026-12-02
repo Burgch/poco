@@ -66,6 +66,7 @@ public:
 	void testFailedResponseWriteNotRepeated();
 	void testParallelKeepAliveSessions();
 	void testDestroyRunningSubclass();
+	void testDestroyEndsKeepAliveWait();
 	void testStopEndsIdleKeepAliveConnection();
 	void testStopKeepsIdleConnectionOfOtherServer();
 	void testStopKeepsRequestOfOtherServer();
