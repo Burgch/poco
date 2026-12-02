@@ -389,6 +389,52 @@ void SocketTest::testPollStress()
 }
 
 
+void SocketTest::testPollEndedByOtherThread()
+{
+	static constexpr long STOP_AFTER_MS = 200;
+	static constexpr int POLL_TIMEOUT_S = 10;
+	static constexpr int MAX_ELAPSED_S = 5;
+
+	ServerSocket server(SocketAddress("127.0.0.1", 0));
+	StreamSocket ss;
+	ss.connect(server.address());
+	StreamSocket peer = server.acceptConnection();
+
+	// HTTPServerConnection::onServerStopped() ends the wait of a connection
+	// this way: close() on Windows, shutdown() elsewhere.
+	Poco::Thread stopper;
+	stopper.startFunc([&ss]
+		{
+			Poco::Thread::sleep(STOP_AFTER_MS);
+			try
+			{
+#if defined(POCO_OS_FAMILY_WINDOWS)
+				ss.close();
+#else
+				ss.shutdown();
+#endif
+			}
+			catch (Poco::Exception&)
+			{
+			}
+		});
+
+	const Poco::Clock start;
+	try
+	{
+		ss.poll(Timespan(POLL_TIMEOUT_S, 0), Socket::SELECT_READ);
+	}
+	catch (Poco::Exception&)
+	{
+	}
+	const Timespan elapsed = start.elapsed();
+	stopper.join();
+
+	// the wait ends with the close or shutdown, not with the timeout
+	assertTrue (elapsed < Timespan(MAX_ELAPSED_S, 0));
+}
+
+
 void SocketTest::testAvailable()
 {
 	EchoServer echoServer;
@@ -1977,6 +2023,7 @@ CppUnit::Test* SocketTest::suite()
 	CppUnit_addTest(pSuite, SocketTest, testPoll);
 	CppUnit_addTest(pSuite, SocketTest, testPollModes);
 	CppUnit_addTest(pSuite, SocketTest, testPollStress);
+	CppUnit_addTest(pSuite, SocketTest, testPollEndedByOtherThread);
 	CppUnit_addTest(pSuite, SocketTest, testAvailable);
 	CppUnit_addTest(pSuite, SocketTest, testFIFOBuffer);
 	CppUnit_addTest(pSuite, SocketTest, testConnect);

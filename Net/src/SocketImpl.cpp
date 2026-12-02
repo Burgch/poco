@@ -25,13 +25,10 @@
 #include <string.h> // FD_SET needs memset on some platforms, so we can't use <cstring>
 
 
-#if defined(POCO_HAVE_FD_EPOLL) && defined(POCO_OS_FAMILY_WINDOWS)
-	#include "wepoll.h"
+#if defined(POCO_OS_FAMILY_WINDOWS)
 	#include "mswsock.h"
 #elif defined(POCO_HAVE_FD_EPOLL) || defined(POCO_HAVE_FD_POLL)
-	#ifndef _WIN32
-		#include <poll.h>
-	#endif
+	#include <poll.h>
 #endif
 
 
@@ -973,58 +970,7 @@ bool SocketImpl::poll(const Poco::Timespan& timeout, int mode)
 	poco_socket_t sockfd = _sockfd;
 	if (sockfd == POCO_INVALID_SOCKET) throw InvalidSocketException();
 
-#if defined(POCO_HAVE_FD_EPOLL) && defined(POCO_OS_FAMILY_WINDOWS)
-	HANDLE epollfd = epoll_create(1);
-
-	if (!epollfd)
-	{
-		error("Can't create epoll queue");
-	}
-
-	struct epoll_event evin;
-	memset(&evin, 0, sizeof(evin));
-
-	if (mode & SELECT_READ)
-		evin.events |= EPOLLIN;
-	if (mode & SELECT_WRITE)
-		evin.events |= EPOLLOUT;
-	if (mode & SELECT_ERROR)
-		evin.events |= EPOLLERR;
-
-	if (epoll_ctl(epollfd, EPOLL_CTL_ADD, sockfd, &evin) < 0)
-	{
-		epoll_close(epollfd);
-		error("Can't insert socket to epoll queue");
-	}
-
-	Poco::Timespan remainingTime(timeout);
-	int rc;
-	do
-	{
-		struct epoll_event evout;
-		memset(&evout, 0, sizeof(evout));
-
-		Poco::Timestamp start;
-		// A negative timeout is passed as -1, which epoll_wait() takes as no timeout.
-		const int milliseconds = (remainingTime < 0) ? -1 : static_cast<int>(std::min<Poco::Int64>(remainingTime.totalMilliseconds(), std::numeric_limits<int>::max()));
-		rc = epoll_wait(epollfd, &evout, 1, milliseconds);
-		if (rc < 0 && lastError() == POCO_EINTR && remainingTime > 0)
-		{
-			Poco::Timestamp end;
-			Poco::Timespan waited = end - start;
-			if (waited < remainingTime)
-				remainingTime -= waited;
-			else
-				remainingTime = 0;
-		}
-	}
-	while (rc < 0 && lastError() == POCO_EINTR);
-
-	epoll_close(epollfd);
-	if (rc < 0) error();
-	return rc > 0;
-
-#elif defined(POCO_HAVE_FD_EPOLL) || defined(POCO_HAVE_FD_POLL)
+#if !defined(POCO_OS_FAMILY_WINDOWS) && (defined(POCO_HAVE_FD_EPOLL) || defined(POCO_HAVE_FD_POLL))
 
 	// On Linux, poll() needs no additional descriptor, unlike epoll,
 	// so it also works when the process has no free descriptor left.
@@ -1039,14 +985,10 @@ bool SocketImpl::poll(const Poco::Timespan& timeout, int mode)
 	int rc;
 	do
 	{
-		// A negative timeout is passed as -1, which poll() and WSAPoll() take as no timeout.
+		// A negative timeout is passed as -1, which poll() takes as no timeout.
 		const int milliseconds = (remainingTime < 0) ? -1 : static_cast<int>(std::min<Poco::Int64>(remainingTime.totalMilliseconds(), std::numeric_limits<int>::max()));
 		Poco::Timestamp start;
-#ifdef _WIN32
-		rc = WSAPoll(&pollBuf, 1, milliseconds);
-#else
 		rc = ::poll(&pollBuf, 1, milliseconds);
-#endif
 		if (rc < 0 && lastError() == POCO_EINTR && remainingTime > 0)
 		{
 			Poco::Timestamp end;
@@ -1062,15 +1004,14 @@ bool SocketImpl::poll(const Poco::Timespan& timeout, int mode)
 	// A descriptor that is not open is reported as an event, not as a failure of the call.
 	if (rc > 0 && (pollBuf.revents & POLLNVAL) != 0)
 	{
-#ifdef _WIN32
-		error(POCO_ENOTSOCK);
-#else
 		error(EBADF);
-#endif
 	}
 	return rc > 0;
 
 #else
+
+	// On Windows, select() ends when another thread closes the socket,
+	// unlike epoll_wait() of wepoll.
 
 	fd_set fdRead;
 	fd_set fdWrite;
@@ -1086,18 +1027,24 @@ bool SocketImpl::poll(const Poco::Timespan& timeout, int mode)
 	{
 		FD_SET(sockfd, &fdWrite);
 	}
+#if defined(POCO_OS_FAMILY_WINDOWS)
+	// Windows reports a failed connect() only in the exception set; as with
+	// poll(), errors are reported whatever the mode.
+	FD_SET(sockfd, &fdExcept);
+#else
 	if (mode & SELECT_ERROR)
 	{
 		FD_SET(sockfd, &fdExcept);
 	}
+#endif
 	Poco::Timespan remainingTime(timeout);
 	int errorCode = POCO_ENOERR;
 	int rc;
 	do
 	{
 		struct timeval tv;
-		tv.tv_sec  = (long) remainingTime.totalSeconds();
-		tv.tv_usec = (long) remainingTime.useconds();
+		tv.tv_sec  = static_cast<long>(std::min<Poco::Int64>(remainingTime.totalSeconds(), std::numeric_limits<long>::max()));
+		tv.tv_usec = static_cast<long>(remainingTime.useconds());
 		Poco::Timestamp start;
 		// A negative timeout is passed as a null pointer, which select() takes as no timeout.
 		rc = ::select(int(sockfd) + 1, &fdRead, &fdWrite, &fdExcept, remainingTime < 0 ? nullptr : &tv);
@@ -1115,7 +1062,7 @@ bool SocketImpl::poll(const Poco::Timespan& timeout, int mode)
 	if (rc < 0) error(errorCode);
 	return rc > 0;
 
-#endif // POCO_HAVE_FD_EPOLL
+#endif
 }
 
 

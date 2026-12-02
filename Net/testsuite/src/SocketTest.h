@@ -31,6 +31,7 @@ public:
 	void testPoll();
 	void testPollModes();
 	void testPollStress();
+	void testPollEndedByOtherThread();
 	void testAvailable();
 	void testFIFOBuffer();
 	void testConnect();
