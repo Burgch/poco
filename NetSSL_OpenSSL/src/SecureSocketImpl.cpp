@@ -850,14 +850,7 @@ int SecureSocketImpl::handshakeWithDeadline(const Poco::Timespan& timeout)
 				throw Poco::TimeoutException();
 			if (mode != 0)
 			{
-#if defined(_WIN32)
-				// close() of another thread does not wait for this call, and a
-				// socket that is closed during poll() is not reported: the short
-				// wait lets the next poll() find the closed socket and throw.
-				(void) _pSocket->poll(std::min(remaining, LOCK_WAIT), mode);
-#else
 				(void) _pSocket->poll(remaining, mode);
-#endif
 			}
 		};
 	}

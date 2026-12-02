@@ -1858,6 +1858,45 @@ void SecureStreamSocketTest::testCloseEndsBlockedReceive()
 }
 
 
+void SecureStreamSocketTest::testCloseEndsHandshake()
+{
+	static constexpr long CLOSE_AFTER_MS = 200;
+	static constexpr int CONNECT_TIMEOUT_S = 10;
+	static constexpr int MAX_ELAPSED_S = 3;
+
+	// the server does not answer the handshake, so the connect waits for its timeout
+	HeldBackServer server;
+	Thread thread;
+	thread.start(server);
+
+	SecureStreamSocket ss;
+	Thread closer;
+	closer.startFunc([&ss]()
+		{
+			Thread::sleep(CLOSE_AFTER_MS);
+			ss.close();
+		});
+
+	bool connected = false;
+	Poco::Timestamp start;
+	try
+	{
+		ss.connect(SocketAddress("127.0.0.1", server.port()), Poco::Timespan(CONNECT_TIMEOUT_S, 0));
+		connected = true;
+	}
+	catch (Poco::Exception&)
+	{
+	}
+	const Poco::Timespan elapsed = start.elapsed();
+	closer.join();
+	// the server is let go before anything is asserted: its thread uses what is on this stack
+	server.proceed();
+	thread.join();
+
+	assertFalse (connected);
+	assertTrue (elapsed < Poco::Timespan(MAX_ELAPSED_S, 0));
+}
+
 #if !defined(_WIN32)
 // On Windows, closing the descriptor ends the receive, so close() does not wait for it.
 void SecureStreamSocketTest::testCloseWaitsForReceive()
@@ -2440,6 +2479,7 @@ CppUnit::Test* SecureStreamSocketTest::suite()
 	CppUnit_addTest(pSuite, SecureStreamSocketTest, testCloseAfterSendAndReceiveTimeout);
 	CppUnit_addTest(pSuite, SecureStreamSocketTest, testCloseAfterReceiveTimeout);
 	CppUnit_addTest(pSuite, SecureStreamSocketTest, testCloseEndsBlockedReceive);
+	CppUnit_addTest(pSuite, SecureStreamSocketTest, testCloseEndsHandshake);
 #if !defined(_WIN32)
 	CppUnit_addTest(pSuite, SecureStreamSocketTest, testCloseWaitsForReceive);
 #endif

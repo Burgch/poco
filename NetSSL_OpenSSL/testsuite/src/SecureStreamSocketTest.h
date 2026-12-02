@@ -58,6 +58,7 @@ public:
 	void testCloseAfterSendAndReceiveTimeout();
 	void testCloseAfterReceiveTimeout();
 	void testCloseEndsBlockedReceive();
+	void testCloseEndsHandshake();
 	void testCloseWaitsForReceive();
 	void testShutdownWaitsForShortReceive();
 	void testShutdownWithoutPeerAnswer();
