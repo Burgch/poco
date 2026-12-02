@@ -42,6 +42,14 @@ HTTPServer::HTTPServer(HTTPRequestHandlerFactory::Ptr pFactory, Poco::ThreadPool
 
 HTTPServer::~HTTPServer()
 {
+	try
+	{
+		stopAll(true);
+	}
+	catch (...)
+	{
+		poco_unexpected();
+	}
 }
 
 
