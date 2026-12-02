@@ -79,7 +79,12 @@ public:
 		/// New threads are taken from the given thread pool.
 
 	~HTTPServer();
-		/// Destroys the HTTPServer and its HTTPRequestHandlerFactory.
+		/// Stops the server with stopAll(true), which also ends the
+		/// connections that wait for their next request, and destroys
+		/// the HTTPServer and its HTTPRequestHandlerFactory.
+		///
+		/// NOTE: Requests in progress are aborted. To let them complete,
+		/// call stopAll(false) first.
 
 	void stopAll(bool abortCurrent = false);
 		/// Stops the server. In contrast to TCPServer::stop(), which also

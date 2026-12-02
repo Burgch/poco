@@ -31,6 +31,7 @@
 #include "Poco/FileStream.h"
 #include "Poco/TemporaryFile.h"
 #include "Poco/Stopwatch.h"
+#include "Poco/ThreadPool.h"
 #include <chrono>
 #include <optional>
 #include <sstream>
@@ -1369,6 +1370,47 @@ void HTTPServerTest::testDestroyRunningSubclass()
 }
 
 
+void HTTPServerTest::testDestroyEndsKeepAliveWait()
+{
+	// The worker of a keep-alive connection that waits for the next request
+	// ends when the server is destroyed, not when the keep-alive timeout expires.
+	static constexpr int KEEP_ALIVE_TIMEOUT_S = 30;
+	static constexpr int RELEASE_TIMEOUT_S = 10;
+	static constexpr long CHECK_INTERVAL_MS = 50;
+
+	ServerSocket svs(Poco::Net::SocketAddress("127.0.0.1", 0));
+	Poco::ThreadPool pool(1, 2);
+	HTTPServerParams::Ptr pParams = new HTTPServerParams;
+	pParams->setKeepAlive(true);
+	pParams->setKeepAliveTimeout(Poco::Timespan(KEEP_ALIVE_TIMEOUT_S, 0));
+
+	HTTPClientSession cs("127.0.0.1", svs.address().port());
+	cs.setKeepAlive(true);
+	cs.setTimeout(Poco::Timespan(ROUND_TRIP_TIMEOUT));
+	{
+		HTTPServer srv(new RequestHandlerFactory, pool, svs, pParams);
+		srv.start();
+
+		const std::string body("hello, world");
+		HTTPRequest request("POST", "/echoBody", HTTPMessage::HTTP_1_1);
+		request.setContentLength(static_cast<std::streamsize>(body.length()));
+		cs.sendRequest(request) << body;
+		HTTPResponse response;
+		std::string rbody;
+		StreamCopier::copyToString(cs.receiveResponse(response), rbody);
+		assertTrue (rbody == body);
+		assertTrue (response.getKeepAlive());
+		assertTrue (pool.used() > 0);
+	}
+
+	Poco::Stopwatch sw;
+	sw.start();
+	while (pool.used() > 0 && sw.elapsedSeconds() < RELEASE_TIMEOUT_S)
+		Poco::Thread::sleep(CHECK_INTERVAL_MS);
+	assertTrue (pool.used() == 0);
+}
+
+
 CppUnit::Test* HTTPServerTest::suite()
 {
 	CppUnit::TestSuite* pSuite = new CppUnit::TestSuite("HTTPServerTest");
@@ -1409,6 +1451,7 @@ CppUnit::Test* HTTPServerTest::suite()
 	CppUnit_addTest(pSuite, HTTPServerTest, testFailedResponseWriteNotRepeated);
 	CppUnit_addTest(pSuite, HTTPServerTest, testParallelKeepAliveSessions);
 	CppUnit_addTest(pSuite, HTTPServerTest, testDestroyRunningSubclass);
+	CppUnit_addTest(pSuite, HTTPServerTest, testDestroyEndsKeepAliveWait);
 
 	return pSuite;
 }
