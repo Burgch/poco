@@ -93,7 +93,7 @@ inline std::string& getError(std::string& msg)
 {
 	unsigned long err;
 	char buf[256]; // ERR_error_string() would format into a buffer shared by all threads
-	while ((err = ERR_get_error()))
+	while ((err = ERR_get_error()) != 0)
 	{
 		if (!msg.empty()) msg.append(1, '\n');
 		ERR_error_string_n(err, buf, sizeof(buf));

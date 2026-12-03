@@ -443,7 +443,7 @@ namespace
 		{
 			std::vector<char> buffer;
 			int n = 0;
-			while ((n = _socket.available()))
+			while ((n = _socket.available()) != 0)
 			{
 				if (n > buffer.size()) buffer.resize(n);
 				n = _socket.receiveBytes(&buffer[0], buffer.size());
