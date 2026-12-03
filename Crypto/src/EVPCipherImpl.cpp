@@ -29,7 +29,7 @@ namespace
 	[[noreturn]] void throwError(std::string&& msg)
 	{
 		unsigned long err;
-		while ((err = ERR_get_error()))
+		while ((err = ERR_get_error()) != 0)
 		{
 			if (!msg.empty()) msg.append("; ");
 			msg.append(ERR_error_string(err, nullptr));
