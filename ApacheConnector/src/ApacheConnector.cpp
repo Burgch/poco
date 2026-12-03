@@ -189,7 +189,7 @@ extern "C" int ApacheConnector_handler(request_rec *r)
 			return DECLINED;
 
 		apr_status_t rv;
-		if ((rv = ap_setup_client_block(r, REQUEST_CHUNKED_DECHUNK)))
+		if ((rv = ap_setup_client_block(r, REQUEST_CHUNKED_DECHUNK)) != OK)
 			return rv;
 
 				// The properties conn_rec->remote_ip and conn_rec->remote_addr have undergone significant changes in Apache 2.4.

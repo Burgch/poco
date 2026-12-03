@@ -152,7 +152,7 @@ Envelope::ByteVec Envelope::open(const EVPPKey& privKey, const ByteVec& encKey, 
 void Envelope::handleErrors(std::string&& msg)
 {
 	unsigned long err;
-	while ((err = ERR_get_error()))
+	while ((err = ERR_get_error()) != 0)
 	{
 		if (!msg.empty()) msg.append("\n");
 		msg.append(ERR_error_string(err, nullptr));

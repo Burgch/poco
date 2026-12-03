@@ -31,7 +31,7 @@ namespace
 		unsigned long err;
 		std::string msg;
 
-		while ((err = ERR_get_error()))
+		while ((err = ERR_get_error()) != 0)
 		{
 			if (!msg.empty())
 				msg.append("; ");
