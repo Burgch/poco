@@ -69,6 +69,7 @@
 #include "Poco/Channel.h"
 #include "Poco/AutoPtr.h"
 #include "Poco/Bugcheck.h"
+#include "Poco/String.h"
 #include <atomic>
 #include <chrono>
 #include <cstddef>
@@ -412,7 +413,8 @@ namespace
 	[[nodiscard]] std::size_t countTraces(const std::vector<std::string>& texts)
 		/// How many of the texts have TRACE, whether escaped or not.
 	{
-		return static_cast<std::size_t>(std::ranges::count_if(texts, [](const std::string& text) { return text.find(TRACE_SOURCE) != std::string::npos; }));
+		const std::string escapedSource = Poco::replace(TRACE_SOURCE, std::string("/"), std::string("\\/"));
+		return static_cast<std::size_t>(std::ranges::count_if(texts, [&escapedSource](const std::string& text) { return text.find(TRACE_SOURCE) != std::string::npos || text.find(escapedSource) != std::string::npos; }));
 	}
 
 
@@ -4389,7 +4391,11 @@ void ChatServiceTest::testEndpointLogsSender()
 	assertEqual(403, noOrigin);
 	assertEqual(2u, static_cast<unsigned>(texts.size()));
 	assertEqual(std::string("AI chat request refused: its host \"site.example\\nforged\" is not one of ChatEndpoint::Params::allowedHosts"), texts[0]);
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertEqual(std::string("AI chat request refused: its origin \"https:\\/\\/site.example\\nforged\" is not one of ChatEndpoint::Params::allowedOrigins, nor that of a page of its host \"localhost:8080\""), texts[1]);
+#else
 	assertEqual(std::string("AI chat request refused: its origin \"https://site.example\\nforged\" is not one of ChatEndpoint::Params::allowedOrigins, nor that of a page of its host \"localhost:8080\""), texts[1]);
+#endif
 }
 
 
@@ -4976,7 +4982,11 @@ void ChatServiceTest::testLogOfHostText()
 	assertEqual(500, static_cast<int>(response.getStatus()));
 	const std::vector<std::string> texts = pCollector->texts();
 	assertEqual(static_cast<std::size_t>(1), texts.size());
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertTrue(texts[0].starts_with("AI chat request models failed: Cannot write file: \\/srv\\/chat\\nforged"));
+#else
 	assertTrue(texts[0].starts_with("AI chat request models failed: Cannot write file: /srv/chat\\nforged"));
+#endif
 	assertTrue(texts[0].find('\n') == std::string::npos);
 }
 

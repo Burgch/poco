@@ -41,7 +41,8 @@ namespace Poco::JSON {
 Object::Object(int options):
 	_preserveInsOrder((options & Poco::JSON_PRESERVE_KEY_ORDER) != 0),
 	_escapeUnicode((options & Poco::JSON_ESCAPE_UNICODE) != 0),
-	_lowercaseHex((options & Poco::JSON_LOWERCASE_HEX) != 0)
+	_lowercaseHex((options & Poco::JSON_LOWERCASE_HEX) != 0),
+	_escapeSlash((options & Poco::JSON_ESCAPE_SLASH) != 0)
 {
 }
 
@@ -50,7 +51,8 @@ Object::Object(const Object& other) :
 	_values(other._values),
 	_preserveInsOrder(other._preserveInsOrder),
 	_escapeUnicode(other._escapeUnicode),
-	_lowercaseHex(other._lowercaseHex)
+	_lowercaseHex(other._lowercaseHex),
+	_escapeSlash(other._escapeSlash)
 {
 	syncKeys(other._keys);
 }
@@ -60,7 +62,8 @@ Object::Object(Object&& other) noexcept(NOTHROW_MOVE_CONSTRUCTIBLE):
 	_keys(std::move(other._keys)),
 	_preserveInsOrder(other._preserveInsOrder),
 	_escapeUnicode(other._escapeUnicode),
-	_lowercaseHex(other._lowercaseHex)
+	_lowercaseHex(other._lowercaseHex),
+	_escapeSlash(other._escapeSlash)
 {
 	// A swap keeps the nodes of _values, to which _keys refers.
 	_values.swap(other._values);
@@ -83,6 +86,7 @@ Object &Object::operator = (const Object &other)
 			_preserveInsOrder = other._preserveInsOrder;
 			_escapeUnicode = other._escapeUnicode;
 			_lowercaseHex = other._lowercaseHex;
+			_escapeSlash = other._escapeSlash;
 			syncKeys(other._keys);
 		}
 		catch (...)
@@ -102,6 +106,7 @@ Object& Object::operator = (Object&& other) noexcept
 	_preserveInsOrder = other._preserveInsOrder;
 	_escapeUnicode = other._escapeUnicode;
 	_lowercaseHex = other._lowercaseHex;
+	_escapeSlash = other._escapeSlash;
 
 	return *this;
 }
@@ -188,6 +193,7 @@ void Object::stringify(std::ostream& out, unsigned int indent, int step) const
 	int options = 0;
 	options |= _escapeUnicode ? Poco::JSON_ESCAPE_UNICODE : 0;
 	options |= _lowercaseHex ? Poco::JSON_LOWERCASE_HEX : 0;
+	options |= _escapeSlash ? Poco::JSON_ESCAPE_SLASH : 0;
 
 	stringify(out, indent, step, options);
 }
@@ -195,7 +201,7 @@ void Object::stringify(std::ostream& out, unsigned int indent, int step) const
 
 void Object::stringify(std::ostream& out, unsigned int indent, int step, int options) const
 {
-	const int stringOptions = Poco::JSON_WRAP_STRINGS | (options & (Poco::JSON_ESCAPE_UNICODE | Poco::JSON_LOWERCASE_HEX));
+	const int stringOptions = Poco::JSON_WRAP_STRINGS | (options & (Poco::JSON_ESCAPE_UNICODE | Poco::JSON_LOWERCASE_HEX | Poco::JSON_ESCAPE_SLASH));
 
 	if (step < 0) step = static_cast<int>(indent);
 

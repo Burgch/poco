@@ -36,16 +36,17 @@ namespace
 	{
 		const bool escapeUnicode = (options & Poco::JSON_ESCAPE_UNICODE) != 0;
 		const bool lowercaseHex = (options & Poco::JSON_LOWERCASE_HEX) != 0;
-		if (!escapeUnicode && !lowercaseHex)
+		const bool escapeSlash = escapeUnicode || (options & Poco::JSON_ESCAPE_SLASH) != 0;
+		if (!escapeUnicode && !lowercaseHex && !escapeSlash)
 		{
 			out << json;
 			return;
 		}
 
 		// The characters that only UTF8::escape() escapes. They occur only in strings.
-		const auto isEscaped = [escapeUnicode](char c)
+		const auto isEscaped = [escapeUnicode, escapeSlash](char c)
 		{
-			return escapeUnicode && (c == '/' || static_cast<unsigned char>(c) >= 0x7F);
+			return (escapeSlash && c == '/') || (escapeUnicode && static_cast<unsigned char>(c) >= 0x7F);
 		};
 
 		std::string text;

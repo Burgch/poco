@@ -807,7 +807,11 @@ namespace
 		server.registerTool(late);
 		std::string text;
 		char buffer[1024];
+#if defined(POCO_JSON_ESCAPE_SLASH)
+		while (text.find("notifications\\/tools\\/list_changed") == std::string::npos)
+#else
 		while (text.find("notifications/tools/list_changed") == std::string::npos)
+#endif
 		{
 			const int received = socket.receiveBytes(buffer, sizeof(buffer));
 			if (received <= 0) return false;

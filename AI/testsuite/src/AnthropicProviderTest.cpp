@@ -1606,7 +1606,11 @@ void AnthropicProviderTest::testStructuredContent()
 		provider.appendToolResult(messages, "id-1", result);
 		std::ostringstream content;
 		messages.getObject(0)->getArray("content")->getObject(0)->getArray("content")->stringify(content);
+#if defined(POCO_JSON_ESCAPE_SLASH)
+		assertEqual(Poco::replace(c.content, std::string("/"), std::string("\\/")), content.str());
+#else
 		assertEqual(c.content, content.str());
+#endif
 	}
 }
 
@@ -1645,7 +1649,11 @@ void AnthropicProviderTest::testToolResultContent()
 		assertTrue(events.firstError() == nullptr);
 		std::ostringstream content;
 		Poco::JSON::Stringifier::stringify(request.messages.getObject(1)->getArray("content")->getObject(0)->get("content"), content);
+#if defined(POCO_JSON_ESCAPE_SLASH)
+		assertEqual(Poco::replace(c.content, std::string("/"), std::string("\\/")), content.str());
+#else
 		assertEqual(c.content, content.str());
+#endif
 	}
 }
 

@@ -34,6 +34,7 @@
 #include "Poco/Thread.h"
 #include "Poco/Timestamp.h"
 #include "Poco/Exception.h"
+#include "Poco/String.h"
 #include <chrono>
 #include <cstddef>
 #include <future>
@@ -936,18 +937,25 @@ void OpenAIResponsesProviderTest::testAppendToolResult()
 		assertEqual(std::string("call_1"), messages.getObject(0)->getValue<std::string>("call_id"));
 		return textOf(messages.getObject(0)->get("output"));
 	};
+	const auto written = [](std::string json)
+	{
+#if defined(POCO_JSON_ESCAPE_SLASH)
+		Poco::replaceInPlace(json, std::string("/"), std::string("\\/"));
+#endif
+		return json;
+	};
 	assertEqual(std::string(R"("one\ntwo")"), output(Poco::AI::MCP::ToolResult().addText("one").addText("two")));
 	assertEqual(std::string(R"("no such city")"), output(Poco::AI::MCP::ToolResult::error("no such city")));
 	assertEqual(std::string(R"("")"), output(Poco::AI::MCP::ToolResult()));
 
 	// The text names each image where it belongs.
-	assertEqual(std::string(R"([{"type":"input_text","text":"A map:\n[image image/png, 4 bytes of base64]\nIn colour:\n[image image/jpeg, 8 bytes of base64]"},)")
-		+ R"({"type":"input_image","image_url":"data:image/png;base64,AAAA"},{"type":"input_image","image_url":"data:image/jpeg;base64,AAAABBBB"}])",
+	assertEqual(written(std::string(R"([{"type":"input_text","text":"A map:\n[image image/png, 4 bytes of base64]\nIn colour:\n[image image/jpeg, 8 bytes of base64]"},)")
+		+ R"({"type":"input_image","image_url":"data:image/png;base64,AAAA"},{"type":"input_image","image_url":"data:image/jpeg;base64,AAAABBBB"}])"),
 		output(Poco::AI::MCP::ToolResult().addText("A map:").addImage("AAAA", "image/png").addText("In colour:").addImage("AAAABBBB", "image/jpeg")));
-	assertEqual(std::string(R"([{"type":"input_text","text":"[image image/png, 4 bytes of base64]\n{\"n\":1}"},{"type":"input_image","image_url":"data:image/png;base64,AAAA"}])"),
+	assertEqual(written(R"([{"type":"input_text","text":"[image image/png, 4 bytes of base64]\n{\"n\":1}"},{"type":"input_image","image_url":"data:image/png;base64,AAAA"}])"),
 		output(Poco::AI::MCP::ToolResult().addImage("AAAA", "image/png").setStructuredContent(parse(R"({"n":1})"))));
 	// An image without data is only named, and so is what is no image.
-	assertEqual(std::string(R"("[image image/png, 0 bytes of base64]\n[audio audio/wav, 4 bytes of base64]")"),
+	assertEqual(written(R"("[image image/png, 0 bytes of base64]\n[audio audio/wav, 4 bytes of base64]")"),
 		output(Poco::AI::MCP::ToolResult().addImage("", "image/png").addAudio("AAAA", "audio/wav")));
 }
 

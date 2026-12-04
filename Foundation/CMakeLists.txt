@@ -120,7 +120,8 @@ endif()
 # PUBLIC: the headers and the test suites also test these macros.
 foreach(_poco_feature_macro
 		POCO_NO_FILECHANNEL POCO_NO_SPLITTERCHANNEL POCO_NO_SYSLOGCHANNEL
-		POCO_NO_WSTRING POCO_NO_FPENVIRONMENT POCO_NO_SHAREDMEMORY)
+		POCO_NO_WSTRING POCO_NO_FPENVIRONMENT POCO_NO_SHAREDMEMORY
+		POCO_JSON_ESCAPE_SLASH)
 	if (${_poco_feature_macro})
 		target_compile_definitions(Foundation PUBLIC ${_poco_feature_macro})
 	endif()

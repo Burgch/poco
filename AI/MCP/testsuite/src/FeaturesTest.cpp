@@ -393,7 +393,11 @@ void FeaturesTest::testHandlerExceptions()
 	const std::vector<std::string> texts = pCollector->texts();
 	assertEqual(static_cast<std::size_t>(3), texts.size());
 	assertTrue(texts[0].find("resources/read") != std::string::npos && texts[0].find("disk on fire") != std::string::npos);
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertTrue(texts[1].find("prompts/get") != std::string::npos && texts[1].find("no template in \\/srv\\/prompts") != std::string::npos);
+#else
 	assertTrue(texts[1].find("prompts/get") != std::string::npos && texts[1].find("no template in /srv/prompts") != std::string::npos);
+#endif
 	assertTrue(texts[2].find("completion/complete") != std::string::npos && texts[2].find("unknown exception") != std::string::npos);
 }
 
@@ -447,10 +451,17 @@ void FeaturesTest::testErrorOfAnotherServer()
 	}
 	const std::vector<std::string> texts = pCollector->texts();
 	assertEqual(replies.size(), texts.size());
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertTrue(texts[0].find("Resource not found: other:\\/\\/resource") != std::string::npos);
+	assertTrue(texts[1].find("Resource not found: other:\\/\\/7") != std::string::npos);
+	assertTrue(texts[2].find("Unknown prompt: other prompt") != std::string::npos);
+	assertTrue(texts[3].find("Method not found: completion\\/complete") != std::string::npos);
+#else
 	assertTrue(texts[0].find("Resource not found: other://resource") != std::string::npos);
 	assertTrue(texts[1].find("Resource not found: other://7") != std::string::npos);
 	assertTrue(texts[2].find("Unknown prompt: other prompt") != std::string::npos);
 	assertTrue(texts[3].find("Method not found: completion/complete") != std::string::npos);
+#endif
 }
 
 
@@ -472,7 +483,11 @@ void FeaturesTest::testExceptionTextInLog()
 	assertEqual(code(ErrorCode::INTERNAL_ERROR), errorCode(read(server, 1, std::string("notes://a%0Ab%1Bc"))));
 	const std::vector<std::string> texts = pCollector->texts();
 	assertEqual(static_cast<std::size_t>(1), texts.size());
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertTrue(texts[0].starts_with("MCP request resources/read failed: File not found: \\/srv\\/notes\\/a\\nb\\u001Bc"));
+#else
 	assertTrue(texts[0].starts_with("MCP request resources/read failed: File not found: /srv/notes/a\\nb\\u001Bc"));
+#endif
 	assertTrue(texts[0].find('\n') == std::string::npos);
 }
 
