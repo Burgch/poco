@@ -88,6 +88,7 @@ public:
 	void testNonEscapeUnicode();
 	void testEscapeUnicode();
 	void testStringifyKeepsFlags();
+	void testEscapeSlash();
 	void testConcurrentStringify();
 	void testConcurrentIteration();
 	void testDoubleBeyondIntegerRangeRoundTrip();

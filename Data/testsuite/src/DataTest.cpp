@@ -1540,7 +1540,11 @@ void DataTest::testJSONRowFormatter()
 	row2.append("time", Time(8, 12, 15));
 	row2.setFormatter(new JSONRowFormatter(JSONRowFormatter::JSON_FMT_MODE_FULL));
 	(void) row2.namesToString();
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertTrue(row2.valuesToString() == "{\"date\":\"2007\\/03\\/13\",\"time\":\"08:12:15\"}");
+#else
 	assertTrue(row2.valuesToString() == "{\"date\":\"2007/03/13\",\"time\":\"08:12:15\"}");
+#endif
 }
 
 
@@ -3424,7 +3428,11 @@ void DataTest::testBulkBindingReset()
 
 void DataTest::testDateAndTimeAsJSON()
 {
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertEqual ("\"2026\\/11\\/26\"", Var::toString(Var(Date(2026, 11, 26))));
+#else
 	assertEqual ("\"2026/11/26\"", Var::toString(Var(Date(2026, 11, 26))));
+#endif
 	assertEqual ("\"12:30:15\"", Var::toString(Var(Poco::Data::Time(12, 30, 15))));
 
 	Poco::DynamicStruct members;

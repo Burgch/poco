@@ -14,6 +14,7 @@
 #include "Poco/RemotingNG/JSONRPC/Serializer.h"
 #include "Poco/RemotingNG/TypeSerializer.h"
 #include "Poco/JSONString.h"
+#include "Poco/String.h"
 #include <sstream>
 
 
@@ -221,12 +222,17 @@ void SerializerTest::testError()
 {
 	Poco::SyntaxException exc;
 	// the message is taken from the exception, which carries a backtrace with POCO_ENABLE_TRACE
+	std::string message(Poco::toJSON(exc.displayText()));
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	// the serializer escapes strings itself and leaves the slash as it is
+	Poco::replaceInPlace(message, std::string("\\/"), std::string("/"));
+#endif
 	std::string expectedResult(R"({
 	"jsonrpc": "2.0",
 	"error":
 	{
 		"code": 32000,
-		"message": )" + Poco::toJSON(exc.displayText()) + R"(
+		"message": )" + message + R"(
 	}
 }
 )");

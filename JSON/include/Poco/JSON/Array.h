@@ -93,6 +93,9 @@ public:
 		/// If JSON_ESCAPE_UNICODE is specified, when the object is
 		/// stringified, all unicode characters will be escaped in the
 		/// resulting string.
+		///
+		/// If JSON_ESCAPE_SLASH is specified, when the array is
+		/// stringified, the slash is escaped in the resulting string.
 
 	Array(const Array& other);
 		/// Creates an Array by copying another one.
@@ -123,6 +126,15 @@ public:
 
 	[[nodiscard]] bool getLowercaseHex() const;
 		/// Returns the flag for using lowercase hex numbers
+
+	void setEscapeSlash(bool escape = true);
+		/// Sets the flag for escaping the slash.
+		///
+		/// NOTE: If POCO_JSON_ESCAPE_SLASH is defined, the slash is
+		/// always escaped and the flag has no effect.
+
+	[[nodiscard]] bool getEscapeSlash() const;
+		/// Returns the flag for escaping the slash.
 
 	[[nodiscard]] ValueVec::const_iterator begin() const;
 		/// Returns the begin iterator for values.
@@ -226,8 +238,8 @@ public:
 		/// Prints the array to out, like stringify(out, indent, step),
 		/// but with the given options instead of the stored escape and
 		/// lowercase-hex flags, which are neither read nor changed.
-		/// Only JSON_ESCAPE_UNICODE and JSON_LOWERCASE_HEX are used from options;
-		/// they apply to nested objects and arrays as well.
+		/// Only JSON_ESCAPE_UNICODE, JSON_LOWERCASE_HEX and JSON_ESCAPE_SLASH
+		/// are used from options; they apply to nested objects and arrays as well.
 
 	void remove(unsigned int index);
 		/// Removes the element on the given index.
@@ -257,6 +269,7 @@ private:
 	//  Dynamic::Var::toString(), which have no options argument.
 	bool             _escapeUnicode;
 	bool             _lowercaseHex;
+	bool             _escapeSlash;
 
 	friend class Dynamic::VarHolderImpl<Ptr>;
 	friend class Dynamic::VarHolderImpl<Array>;
@@ -287,6 +300,18 @@ inline void Array::setLowercaseHex(bool lowercaseHex)
 inline bool Array::getLowercaseHex() const
 {
 	return _lowercaseHex;
+}
+
+
+inline void Array::setEscapeSlash(bool escape)
+{
+	_escapeSlash = escape;
+}
+
+
+inline bool Array::getEscapeSlash() const
+{
+	return _escapeSlash;
 }
 
 

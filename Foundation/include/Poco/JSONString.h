@@ -43,9 +43,17 @@ enum JSONOptions
 		/// insertion order. Otherwise, items will be sorted
 		/// by keys.
 
-	JSON_LOWERCASE_HEX = 8
+	JSON_LOWERCASE_HEX = 8,
 		/// If specified, all encoding happens with lowercase
 		/// HEX characters instead of capitals
+
+	JSON_ESCAPE_SLASH = 16
+		/// If specified, the slash '/' is written as "\/". JSON allows
+		/// both forms; the escaped one keeps "</" out of JSON that is
+		/// embedded in HTML. JSON_ESCAPE_UNICODE always escapes the slash.
+		///
+		/// NOTE: If POCO_JSON_ESCAPE_SLASH is defined (see Poco/Config.h),
+		/// the slash is escaped whatever the options.
 };
 
 
@@ -55,6 +63,7 @@ void Foundation_API toJSON(const std::string& value, std::ostream& out, int opti
 	/// If JSON_WRAP_STRINGS is in options, the resulting strings is enclosed in double quotes
 	/// If JSON_ESCAPE_UNICODE is in options, all unicode characters will be escaped, otherwise
 	/// only the compulsory ones.
+	/// If JSON_ESCAPE_SLASH is in options, the slash is escaped.
 
 
 [[nodiscard]] std::string Foundation_API toJSON(const std::string& value, int options = Poco::JSON_WRAP_STRINGS);
@@ -62,6 +71,7 @@ void Foundation_API toJSON(const std::string& value, std::ostream& out, int opti
 	/// If JSON_WRAP_STRINGS is in options, the resulting string is enclosed in double quotes
 	/// If JSON_ESCAPE_UNICODE is in options, all unicode characters will be escaped, otherwise
 	/// only the compulsory ones.
+	/// If JSON_ESCAPE_SLASH is in options, the slash is escaped.
 	///
 	/// Returns formatted string.
 	/// If escapeAllUnicode is true, all unicode characters will be escaped, otherwise only the compulsory ones.

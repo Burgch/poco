@@ -99,6 +99,9 @@ public:
 		/// If JSON_ESCAPE_UNICODE is specified, when the object is
 		/// stringified, all unicode characters will be escaped in the
 		/// resulting string.
+		///
+		/// If JSON_ESCAPE_SLASH is specified, when the object is
+		/// stringified, the slash is escaped in the resulting string.
 
 	Object(const Object& copy);
 		/// Creates an Object by copying another one.
@@ -129,6 +132,15 @@ public:
 
 	[[nodiscard]] bool getPreserveInsertionOrder() const;
 		/// Returns true if the object preserves the insertion order of its properties.
+
+	void setEscapeSlash(bool escape = true);
+		/// Sets the flag for escaping the slash.
+		///
+		/// NOTE: If POCO_JSON_ESCAPE_SLASH is defined, the slash is
+		/// always escaped and the flag has no effect.
+
+	[[nodiscard]] bool getEscapeSlash() const;
+		/// Returns the flag for escaping the slash.
 
 	[[nodiscard]] Iterator begin();
 		/// Returns begin iterator for values.
@@ -268,8 +280,8 @@ public:
 		/// Prints the object to out stream, like stringify(out, indent, step),
 		/// but with the given options instead of the stored escape and
 		/// lowercase-hex flags, which are neither read nor changed.
-		/// Only JSON_ESCAPE_UNICODE and JSON_LOWERCASE_HEX are used from options;
-		/// they apply to nested objects and arrays as well.
+		/// Only JSON_ESCAPE_UNICODE, JSON_LOWERCASE_HEX and JSON_ESCAPE_SLASH
+		/// are used from options; they apply to nested objects and arrays as well.
 
 	void remove(const std::string& key);
 		/// Removes the property with the given key.
@@ -409,6 +421,7 @@ private:
 	//  Dynamic::Var::toString(), which have no options argument.
 	bool              _escapeUnicode;
 	bool              _lowercaseHex;
+	bool              _escapeSlash;
 	mutable StructPtr    _pStruct;
 	mutable OrdStructPtr _pOrdStruct;
 	mutable std::atomic<bool> _structModified;
@@ -443,6 +456,18 @@ inline void Object::setLowercaseHex(bool lowercaseHex)
 inline bool Object::getLowercaseHex() const
 {
 	return _lowercaseHex;
+}
+
+
+inline void Object::setEscapeSlash(bool escape)
+{
+	_escapeSlash = escape;
+}
+
+
+inline bool Object::getEscapeSlash() const
+{
+	return _escapeSlash;
 }
 
 

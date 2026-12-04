@@ -33,6 +33,11 @@ void writeString(const std::string &value, T& obj, typename WriteFunc<T, S>::Typ
 	bool wrap = ((options & Poco::JSON_WRAP_STRINGS) != 0);
 	bool escapeAllUnicode = ((options & Poco::JSON_ESCAPE_UNICODE) != 0);
 	bool lowerCaseHex = ((options & Poco::JSON_LOWERCASE_HEX) != 0);
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	bool escapeSlash = true;
+#else
+	bool escapeSlash = ((options & Poco::JSON_ESCAPE_SLASH) != 0);
+#endif
 
 	if (value.size() == 0)
 	{
@@ -50,7 +55,7 @@ void writeString(const std::string &value, T& obj, typename WriteFunc<T, S>::Typ
 	{
 		for (auto it = value.cbegin(); it != value.cend(); ++it)
 		{
-			if ((static_cast<unsigned char>(*it) <= 31) || (*it == '"') || (*it == '\\'))
+			if ((static_cast<unsigned char>(*it) <= 31) || (*it == '"') || (*it == '\\') || (escapeSlash && *it == '/'))
 			{
 				std::string str = Poco::UTF8::escape(it, it + 1, true, lowerCaseHex);
 				(obj.*write)(str.c_str(), str.size());

@@ -67,6 +67,7 @@ public:
 	void benchmarkIntToStr();
 
 	void testJSONString();
+	void testJSONStringEscapeSlash();
 
 	void setUp() override;
 	void tearDown() override;
