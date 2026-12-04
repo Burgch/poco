@@ -1305,6 +1305,12 @@ void formatSprintf(double value, std::string& str)
 
 void StringTest::testJSONString()
 {
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	const std::string bar("\"bar\\/\"");
+#else
+	const std::string bar("\"bar/\"");
+#endif
+
 	assertTrue (toJSON("\\", 0) == "\\\\");
 	assertTrue (toJSON("\"", 0) == "\\\"");
 	assertTrue (toJSON("\a", 0) == "\\u0007");
@@ -1324,7 +1330,7 @@ void StringTest::testJSONString()
 	std::string str = "\"foo\\\\\"";
 	assertTrue (toJSON("foo\\") == str);
 
-	assertTrue (toJSON("bar/") == "\"bar/\"");
+	assertTrue (toJSON("bar/") == bar);
 	assertTrue (toJSON("baz") == "\"baz\"");
 	assertTrue (toJSON("q\"uote\"d") == "\"q\\\"uote\\\"d\"");
 	assertTrue (toJSON("bs\b") == "\"bs\\b\"");
@@ -1341,7 +1347,7 @@ void StringTest::testJSONString()
 	ostr.str("");
 
 	toJSON("foo\\", ostr);
-	assertTrue (toJSON("bar/") == "\"bar/\"");
+	assertTrue (toJSON("bar/") == bar);
 	ostr.str("");
 	toJSON("baz", ostr);
 	assertTrue (ostr.str() == "\"baz\"");
@@ -1391,6 +1397,34 @@ void StringTest::testJSONString()
 	ostr.str("");
 }
 
+
+void StringTest::testJSONStringEscapeSlash()
+{
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	const std::string slash("a\\/b");
+	const std::string script("\"<\\/script>\"");
+#else
+	const std::string slash("a/b");
+	const std::string script("\"</script>\"");
+#endif
+
+	assertEqual (slash, toJSON("a/b", 0));
+	assertEqual ("\"" + slash + "\"", toJSON("a/b"));
+	assertEqual (std::string("a\\/b"), toJSON("a/b", Poco::JSON_ESCAPE_SLASH));
+	assertEqual (std::string("\"a\\/b\""), toJSON("a/b", Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_SLASH));
+	assertEqual (std::string("\\u000b\\/"), toJSON("\v/", Poco::JSON_LOWERCASE_HEX | Poco::JSON_ESCAPE_SLASH));
+
+	// the escape of all unicode characters also escapes the slash
+	assertEqual (std::string("a\\/b"), toJSON("a/b", Poco::JSON_ESCAPE_UNICODE));
+	assertEqual (std::string("\\u0402\\/"), toJSON("\xD0\x82/", Poco::JSON_ESCAPE_UNICODE | Poco::JSON_ESCAPE_SLASH));
+
+	std::ostringstream ostr;
+	toJSON("</script>", ostr, Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_SLASH);
+	assertEqual (std::string("\"<\\/script>\""), ostr.str());
+	ostr.str("");
+	toJSON("</script>", ostr);
+	assertEqual (script, ostr.str());
+}
 
 
 void StringTest::conversionBenchmarks()
@@ -1724,6 +1758,7 @@ CppUnit::Test* StringTest::suite()
 	CppUnit_addTest(pSuite, StringTest, testIntToString);
 	CppUnit_addTest(pSuite, StringTest, testFloatToString);
 	CppUnit_addTest(pSuite, StringTest, testJSONString);
+	CppUnit_addTest(pSuite, StringTest, testJSONStringEscapeSlash);
 	CppUnit_addLongTest(pSuite, StringTest, conversionBenchmarks);
 
 	return pSuite;

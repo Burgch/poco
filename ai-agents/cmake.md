@@ -45,6 +45,7 @@ cmake --build <build-dir> --parallel --target <Component>-testrunner
 | `POCO_MT` | OFF | MSVC only: static runtime (`/MT`); needs `BUILD_SHARED_LIBS=OFF` |
 | `POCO_SOO` | ON | Small object optimization in Foundation |
 | `POCO_ENABLE_STD_MUTEX` | OFF | `Poco::Mutex` and `Poco::FastMutex` on `std::recursive_mutex` and `std::mutex` |
+| `POCO_JSON_ESCAPE_SLASH` | OFF | `Poco::toJSON()` escapes the slash as if `Poco::JSON_ESCAPE_SLASH` were always given |
 | `POCO_NO_FORK_EXEC` | OFF | `Poco::Process` without `fork()` and `exec*()` (Apple mobile platforms) |
 | `ENABLE_FASTLOGGER` | ON | Quill-based FastLogger; switched off on unsupported platforms |
 | `POCO_UNBUNDLED` | OFF | Use system libraries instead of the bundled ones (see [dependencies.md](dependencies.md)) |

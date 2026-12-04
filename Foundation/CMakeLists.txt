@@ -117,6 +117,11 @@ if (POCO_ENABLE_STD_MUTEX)
 	target_compile_definitions(Foundation PUBLIC POCO_ENABLE_STD_MUTEX)
 endif()
 
+# Read by JSONString.cpp; public so that consumers and tests know the setting.
+if (POCO_JSON_ESCAPE_SLASH)
+	target_compile_definitions(Foundation PUBLIC POCO_JSON_ESCAPE_SLASH)
+endif()
+
 target_compile_definitions(Foundation PUBLIC POCO_CMAKE)
 
 target_include_directories(Foundation

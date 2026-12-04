@@ -37,6 +37,7 @@ public:
 		///
 		/// If JSON_ESCAPE_UNICODE is in options, all unicode characters will be escaped, otherwise
 		/// only the compulsory ones.
+		/// If JSON_ESCAPE_SLASH is in options, the slash is escaped.
 		///
 		/// This is just a "shortcut" to stringify(any, out) with name indicating the function effect.
 
@@ -51,12 +52,14 @@ public:
 		///
 		/// If JSON_ESCAPE_UNICODE is in options, all unicode characters will be escaped, otherwise
 		/// only the compulsory ones.
+		/// If JSON_ESCAPE_SLASH is in options, the slash is escaped.
 
 	static void formatString(const std::string& value, std::ostream& out, int options = Poco::JSON_WRAP_STRINGS);
 		/// Formats the JSON string and streams it into ostream.
 		///
 		/// If JSON_ESCAPE_UNICODE is in options, all unicode characters will be escaped, otherwise
 		/// only the compulsory ones.
+		/// If JSON_ESCAPE_SLASH is in options, the slash is escaped.
 };
 
 

@@ -44,7 +44,7 @@ namespace
 
 
 	// Fixed option sets: condensed and indented, with and without unicode
-	// escape and lowercase hex.
+	// escape, lowercase hex and slash escape.
 	constexpr OptionSet OPTION_SETS[] =
 	{
 		{ 0, -1, Poco::JSON_WRAP_STRINGS },
@@ -52,7 +52,8 @@ namespace
 		{ 0, -1, Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_UNICODE | Poco::JSON_LOWERCASE_HEX },
 		{ 2, 2, Poco::JSON_WRAP_STRINGS },
 		{ 2, 2, Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_UNICODE },
-		{ 1, 1, Poco::JSON_WRAP_STRINGS | Poco::JSON_LOWERCASE_HEX }
+		{ 1, 1, Poco::JSON_WRAP_STRINGS | Poco::JSON_LOWERCASE_HEX },
+		{ 0, -1, Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_SLASH }
 	};
 
 

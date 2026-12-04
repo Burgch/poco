@@ -841,6 +841,7 @@ export namespace Poco {
 	using Poco::BASE32_USE_PADDING;
 	using Poco::BASE64_NO_PADDING;
 	using Poco::BASE64_URL_ENCODING;
+	using Poco::JSON_ESCAPE_SLASH;
 	using Poco::JSON_ESCAPE_UNICODE;
 	using Poco::JSON_LOWERCASE_HEX;
 	using Poco::JSON_PRESERVE_KEY_ORDER;

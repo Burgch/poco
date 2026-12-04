@@ -271,6 +271,10 @@
 // Uncomment to explicitly disable SQLParser
 // #define POCO_DATA_NO_SQL_PARSER
 
+// Uncomment to escape the slash '/' as "\/" in every string that
+// Poco::toJSON() writes, as if Poco::JSON_ESCAPE_SLASH were always given
+// #define POCO_JSON_ESCAPE_SLASH
+
 // Uncomment to enable stack trace autogeneration in Exception
 //#define POCO_ENABLE_TRACE 1
 

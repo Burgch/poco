@@ -1462,7 +1462,12 @@ void JSONTest::testStringify()
 	std::stringstream ss;
 	jObj.stringify(ss);
 
-	assertTrue (ss.str() == "{\"backspace\":\"bs\\b\",\"bar/\":0,\"baz\":0,\"foo\\\\\":0,"
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	const std::string bar("\"bar\\/\"");
+#else
+	const std::string bar("\"bar/\"");
+#endif
+	assertTrue (ss.str() == "{\"backspace\":\"bs\\b\"," + bar + ":0,\"baz\":0,\"foo\\\\\":0,"
 		"\"newline\":\"nl\\n\",\"q\\\"uote\\\"d\":0,\"tab\":\"tb\\t\"}");
 
 	std::string json = "{ \"Simpsons\" : { \"husband\" : { \"name\" : \"Homer\" , \"age\" : 38 }, \"wife\" : { \"name\" : \"Marge\", \"age\" : 36 }, "
@@ -2278,6 +2283,111 @@ void JSONTest::testStringifyKeepsFlags()
 }
 
 
+void JSONTest::testEscapeSlash()
+{
+	const std::string SOURCE("{\"a\":{\"u\":\"http://x/\"},\"b\":[\"</p>\"]}");
+	const std::string ESCAPED("{\"a\":{\"u\":\"http:\\/\\/x\\/\"},\"b\":[\"<\\/p>\"]}");
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	const std::string& DEFAULT_OUTPUT = ESCAPED;
+	const std::string ARRAY_DEFAULT("[\"a\\/b\"]");
+	const std::string OBJECT_DEFAULT("{\"k\\/\":\"a\\/b\"}");
+#else
+	const std::string& DEFAULT_OUTPUT = SOURCE;
+	const std::string ARRAY_DEFAULT("[\"a/b\"]");
+	const std::string OBJECT_DEFAULT("{\"k/\":\"a/b\"}");
+#endif
+
+	Parser parser;
+	Object::Ptr root = parser.parse(SOURCE).extract<Object::Ptr>();
+	assertFalse (root->getEscapeSlash());
+
+	std::ostringstream plain;
+	root->stringify(plain);
+	assertEqual (DEFAULT_OUTPUT, plain.str());
+	assertEqual (DEFAULT_OUTPUT, Var(root).toString());
+
+	// the options of stringify() apply to nested objects and arrays
+	std::ostringstream withOption;
+	Stringifier::stringify(root, withOption, 0, -1, Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_SLASH);
+	assertEqual (ESCAPED, withOption.str());
+	assertFalse (root->getEscapeSlash());
+
+	root->setEscapeSlash(true);
+	assertTrue (root->getEscapeSlash());
+	std::ostringstream withFlag;
+	root->stringify(withFlag);
+	assertEqual (ESCAPED, withFlag.str());
+	assertEqual (ESCAPED, Var(root).toString());
+
+	Object copy(*root);
+	assertTrue (copy.getEscapeSlash());
+	Object assigned;
+	assigned = copy;
+	assertTrue (assigned.getEscapeSlash());
+	Object moved(std::move(assigned));
+	assertTrue (moved.getEscapeSlash());
+	Object moveAssigned;
+	moveAssigned = std::move(moved);
+	assertTrue (moveAssigned.getEscapeSlash());
+
+	// keys are escaped like values
+	Object fromOptions(Poco::JSON_ESCAPE_SLASH);
+	assertTrue (fromOptions.getEscapeSlash());
+	fromOptions.set("k/", "a/b");
+	std::ostringstream objectOut;
+	fromOptions.stringify(objectOut);
+	assertEqual (std::string("{\"k\\/\":\"a\\/b\"}"), objectOut.str());
+	fromOptions.setEscapeSlash(false);
+	std::ostringstream objectDefaultOut;
+	fromOptions.stringify(objectDefaultOut);
+	assertEqual (OBJECT_DEFAULT, objectDefaultOut.str());
+
+	Poco::JSON::Array array(Poco::JSON_ESCAPE_SLASH);
+	assertTrue (array.getEscapeSlash());
+	array.add("a/b");
+	std::ostringstream arrayOut;
+	array.stringify(arrayOut);
+	assertEqual (std::string("[\"a\\/b\"]"), arrayOut.str());
+
+	Poco::JSON::Array::Ptr pArray = new Poco::JSON::Array(array);
+	assertTrue (pArray->getEscapeSlash());
+	assertEqual (std::string("[\"a\\/b\"]"), Var(pArray).toString());
+
+	Poco::JSON::Array arrayAssigned;
+	arrayAssigned = array;
+	assertTrue (arrayAssigned.getEscapeSlash());
+	Poco::JSON::Array arrayMoved(std::move(arrayAssigned));
+	assertTrue (arrayMoved.getEscapeSlash());
+	Poco::JSON::Array arrayMoveAssigned;
+	arrayMoveAssigned = std::move(arrayMoved);
+	assertTrue (arrayMoveAssigned.getEscapeSlash());
+
+	Poco::JSON::Array arrayCopy(array);
+	assertTrue (arrayCopy.getEscapeSlash());
+	arrayCopy.setEscapeSlash(false);
+	assertFalse (arrayCopy.getEscapeSlash());
+	std::ostringstream arrayCopyOut;
+	arrayCopy.stringify(arrayCopyOut);
+	assertEqual (ARRAY_DEFAULT, arrayCopyOut.str());
+
+	// PrintHandler passes its options to the strings it writes
+	const std::string PRINTED("{\"k\\/\":\"a\\/b\"}");
+	std::ostringstream printOut;
+	PrintHandler::Ptr pPrintHandler = new PrintHandler(printOut, 0, Poco::JSON_WRAP_STRINGS | Poco::JSON_ESCAPE_SLASH);
+	Parser printParser;
+	printParser.setHandler(pPrintHandler);
+	printParser.parse("{\"k/\":\"a/b\"}");
+	assertEqual (PRINTED, printOut.str());
+
+	std::ostringstream printDefaultOut;
+	PrintHandler::Ptr pDefaultPrintHandler = new PrintHandler(printDefaultOut);
+	Parser printDefaultParser;
+	printDefaultParser.setHandler(pDefaultPrintHandler);
+	printDefaultParser.parse("{\"k/\":\"a/b\"}");
+	assertEqual (OBJECT_DEFAULT, printDefaultOut.str());
+}
+
+
 void JSONTest::testConcurrentStringify()
 {
 	constexpr int THREAD_COUNT = 4;
@@ -3065,6 +3175,7 @@ CppUnit::Test* JSONTest::suite()
 	CppUnit_addTest(pSuite, JSONTest, testNonEscapeUnicode);
 	CppUnit_addTest(pSuite, JSONTest, testEscapeUnicode);
 	CppUnit_addTest(pSuite, JSONTest, testStringifyKeepsFlags);
+	CppUnit_addTest(pSuite, JSONTest, testEscapeSlash);
 	CppUnit_addTest(pSuite, JSONTest, testConcurrentStringify);
 	CppUnit_addTest(pSuite, JSONTest, testCopy);
 	CppUnit_addTest(pSuite, JSONTest, testCopyAssign);

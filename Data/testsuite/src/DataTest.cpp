@@ -1390,7 +1390,11 @@ void DataTest::testJSONRowFormatter()
 	row2.append("time", Time(8, 12, 15));
 	row2.setFormatter(new JSONRowFormatter(JSONRowFormatter::JSON_FMT_MODE_FULL));
 	(void) row2.namesToString();
+#if defined(POCO_JSON_ESCAPE_SLASH)
+	assertTrue(row2.valuesToString() == "{\"date\":\"2007\\/03\\/13\",\"time\":\"08:12:15\"}");
+#else
 	assertTrue(row2.valuesToString() == "{\"date\":\"2007/03/13\",\"time\":\"08:12:15\"}");
+#endif
 }
 
 

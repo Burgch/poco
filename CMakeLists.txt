@@ -359,6 +359,8 @@ endif()
 
 option(POCO_ENABLE_STD_MUTEX "Set to OFF|ON (default is OFF) to implement Poco::Mutex and Poco::FastMutex with std::recursive_mutex and std::mutex" OFF)
 
+option(POCO_JSON_ESCAPE_SLASH "Set to OFF|ON (default is OFF) to escape the slash in every string that Poco::toJSON() writes, as if Poco::JSON_ESCAPE_SLASH were always given" OFF)
+
 if(ENABLE_TRACE)
 	add_compile_definitions(POCO_ENABLE_TRACE)
 endif()
@@ -1058,6 +1060,7 @@ poco_feature_status("FastLogger"                 ${ENABLE_FASTLOGGER})
 poco_feature_status("Data SQL parser"            ${_poco_data_sql_parser})
 poco_feature_status("Process uses fork()/exec*()" ${_poco_fork_exec})
 poco_feature_status("Poco::Mutex on std::mutex"  ${POCO_ENABLE_STD_MUTEX})
+poco_feature_status("JSON slash always escaped"  ${POCO_JSON_ESCAPE_SLASH})
 poco_feature_status("compiler warnings"          ${ENABLE_COMPILER_WARNINGS})
 poco_feature_status("deprecated tests"           ${ENABLE_TEST_DEPRECATED})
 poco_feature_status("CppUnit build"              ${ENABLE_CPPUNIT})

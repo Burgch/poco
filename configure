@@ -82,6 +82,10 @@ $(ls -C "$base"/build/config/)
     Compile with -DPOCO_ENABLE_STD_MUTEX.
     Implements Poco::Mutex and Poco::FastMutex with std::recursive_mutex and std::mutex.
 
+  --json-escape-slash
+    Compile with -DPOCO_JSON_ESCAPE_SLASH.
+    Escapes the slash in every string that Poco::toJSON() writes.
+
   --no-sqlparser
     Compile with -DPOCO_DATA_NO_SQL_PARSER
     Disables compilation of the SQLParser.
@@ -282,6 +286,9 @@ while [ $# -ge 1 ]; do
 
 	--std-mutex)
 		flags="$flags -DPOCO_ENABLE_STD_MUTEX" ;;
+
+	--json-escape-slash)
+		flags="$flags -DPOCO_JSON_ESCAPE_SLASH" ;;
 
 	--no-sqlparser)
 		flags="$flags -DPOCO_DATA_NO_SQL_PARSER"

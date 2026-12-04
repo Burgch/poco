@@ -36,7 +36,8 @@ namespace Poco::JSON {
 Array::Array(int options):
 	_modified(false),
 	_escapeUnicode((options & Poco::JSON_ESCAPE_UNICODE) != 0),
-	_lowercaseHex((options & Poco::JSON_LOWERCASE_HEX) != 0)
+	_lowercaseHex((options & Poco::JSON_LOWERCASE_HEX) != 0),
+	_escapeSlash((options & Poco::JSON_ESCAPE_SLASH) != 0)
 {
 }
 
@@ -49,7 +50,8 @@ Array::Array(Array&& other) noexcept:
 	_pArray(std::move(other._pArray)),
 	_modified(other._modified),
 	_escapeUnicode(other._escapeUnicode),
-	_lowercaseHex(other._lowercaseHex)
+	_lowercaseHex(other._lowercaseHex),
+	_escapeSlash(other._escapeSlash)
 {
 }
 
@@ -63,6 +65,7 @@ Array& Array::operator = (const Array& other)
 		_modified = other._modified;
 		_escapeUnicode = other._escapeUnicode;
 		_lowercaseHex = other._lowercaseHex;
+		_escapeSlash = other._escapeSlash;
 	}
 	return *this;
 }
@@ -75,6 +78,7 @@ Array& Array::operator = (Array&& other) noexcept
 	_modified = other._modified;
 	_escapeUnicode = other._escapeUnicode;
 	_lowercaseHex = other._lowercaseHex;
+	_escapeSlash = other._escapeSlash;
 
 	return *this;
 }
@@ -159,6 +163,7 @@ void Array::stringify(std::ostream& out, unsigned int indent, int step) const
 	int options = 0;
 	options |= _escapeUnicode ? Poco::JSON_ESCAPE_UNICODE : 0;
 	options |= _lowercaseHex ? Poco::JSON_LOWERCASE_HEX : 0;
+	options |= _escapeSlash ? Poco::JSON_ESCAPE_SLASH : 0;
 
 	stringify(out, indent, step, options);
 }
@@ -166,7 +171,7 @@ void Array::stringify(std::ostream& out, unsigned int indent, int step) const
 
 void Array::stringify(std::ostream& out, unsigned int indent, int step, int options) const
 {
-	const int stringOptions = Poco::JSON_WRAP_STRINGS | (options & (Poco::JSON_ESCAPE_UNICODE | Poco::JSON_LOWERCASE_HEX));
+	const int stringOptions = Poco::JSON_WRAP_STRINGS | (options & (Poco::JSON_ESCAPE_UNICODE | Poco::JSON_LOWERCASE_HEX | Poco::JSON_ESCAPE_SLASH));
 
 	if (step == -1) step = static_cast<int>(indent);
 
