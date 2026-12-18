@@ -211,13 +211,19 @@ void HTTPServerConnection::onServerStopped(const bool& abortCurrent)
 	{
 		try
 		{
+			// Without a receive timeout, the shutdown of a secure socket does not wait
+			// for the close_notify alert of the peer.
+			socket().setReceiveTimeout(Poco::Timespan());
 			// On Windows, a shutdown of the socket, abortConnection() included, does not
 			// end a poll() that waits on it; a close does.
-			// On other platforms, we do the more graceful thing.
+			// Elsewhere, the shutdown of a secure socket sends its close_notify alert but
+			// ends only the sending direction; abortConnection() ends the wait for the
+			// next request.
 #if defined(_WIN32)
 			socket().close();
 #else
 			socket().shutdown();
+			socket().impl()->abortConnection();
 #endif
 		}
 		catch (...)
@@ -230,10 +236,12 @@ void HTTPServerConnection::onServerStopped(const bool& abortCurrent)
 
 		try
 		{
+			socket().setReceiveTimeout(Poco::Timespan());
 #if defined(_WIN32)
 			socket().close();
 #else
 			socket().shutdown();
+			socket().impl()->abortConnection();
 #endif
 		}
 		catch (...)

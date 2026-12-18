@@ -33,6 +33,7 @@ public:
 	void testAuth();
 	void testNotImpl();
 	void testStopAllAbortsStalledHandshake();
+	void testStopEndsIdleKeepAliveConnection();
 
 	void setUp() override;
 	void tearDown() override;

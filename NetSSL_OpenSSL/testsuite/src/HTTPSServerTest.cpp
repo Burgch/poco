@@ -27,7 +27,10 @@
 #include "Poco/Thread.h"
 #include "Poco/Timespan.h"
 #include "Poco/Timestamp.h"
+#include "Poco/ThreadPool.h"
+#include <memory>
 #include <sstream>
+#include <vector>
 
 
 using Poco::Net::HTTPServer;
@@ -362,6 +365,67 @@ void HTTPSServerTest::testStopAllAbortsStalledHandshake()
 }
 
 
+void HTTPSServerTest::testStopEndsIdleKeepAliveConnection()
+{
+	static constexpr int CONNECTIONS = 3;
+	const Timespan KEEP_ALIVE_TIMEOUT(30, 0);
+	const Timespan IDLE_PAUSE(0, 200000);
+	const Timespan STOP_LIMIT(2, 0);
+	const Timespan END_TIMEOUT(5, 0);
+	const Timespan CHECK_INTERVAL(0, 10000);
+
+	for (const bool abortCurrent: {true, false})
+	{
+		SecureServerSocket svs(0);
+		Poco::ThreadPool pool(1, CONNECTIONS + 2);
+		HTTPServerParams::Ptr pParams = new HTTPServerParams;
+		pParams->setKeepAlive(true);
+		pParams->setKeepAliveTimeout(KEEP_ALIVE_TIMEOUT);
+		HTTPServer srv(new RequestHandlerFactory, pool, svs, pParams);
+		srv.start();
+
+		// the clients do not read after their request, so none answers the close_notify alert of the server
+		std::vector<std::unique_ptr<HTTPSClientSession>> clients;
+		for (int i = 0; i < CONNECTIONS; ++i)
+		{
+			auto pSession = std::make_unique<HTTPSClientSession>("127.0.0.1", svs.address().port());
+			pSession->setKeepAlive(true);
+			const std::string body("x");
+			HTTPRequest request("POST", "/echoBody", HTTPMessage::HTTP_1_1);
+			request.setContentLength(static_cast<std::streamsize>(body.length()));
+			pSession->sendRequest(request) << body;
+			HTTPResponse response;
+			std::string rbody;
+			StreamCopier::copyToString(pSession->receiveResponse(response), rbody);
+			assertTrue (rbody == body);
+			assertTrue (response.getKeepAlive());
+			clients.push_back(std::move(pSession));
+		}
+
+		// nothing reports that the connections wait for the next request: the pause lets them get there
+		Thread::sleep(static_cast<long>(IDLE_PAUSE.totalMilliseconds()));
+		assertEqual (CONNECTIONS, pool.used());
+
+		Timestamp stopStart;
+		srv.stopAll(abortCurrent);
+		// the stop does not wait for the close_notify alerts of the peers
+		assertTrue (stopStart.elapsed() < STOP_LIMIT.totalMicroseconds());
+
+		Timestamp endStart;
+		while (pool.used() > 0 && !endStart.isElapsed(END_TIMEOUT.totalMicroseconds()))
+			Thread::sleep(static_cast<long>(CHECK_INTERVAL.totalMilliseconds()));
+		assertEqual (0, pool.used());
+
+		// each connection ends with the close_notify alert of the server
+		for (auto& pSession: clients)
+		{
+			pSession->socket().setReceiveTimeout(END_TIMEOUT);
+			char c;
+			assertEqual (0, pSession->socket().receiveBytes(&c, 1));
+		}
+	}
+}
+
 void HTTPSServerTest::setUp()
 {
 }
@@ -385,6 +449,7 @@ CppUnit::Test* HTTPSServerTest::suite()
 	CppUnit_addTest(pSuite, HTTPSServerTest, testAuth);
 	CppUnit_addTest(pSuite, HTTPSServerTest, testNotImpl);
 	CppUnit_addTest(pSuite, HTTPSServerTest, testStopAllAbortsStalledHandshake);
+	CppUnit_addTest(pSuite, HTTPSServerTest, testStopEndsIdleKeepAliveConnection);
 
 	return pSuite;
 }
