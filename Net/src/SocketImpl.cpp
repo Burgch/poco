@@ -238,7 +238,7 @@ public:
 	{
 		if (!_original.has_value())
 		{
-			const Poco::Timespan stored = (_mode == SELECT_READ) ? _impl._recvTimeout : _impl._sndTimeout;
+			const Poco::Timespan stored((_mode == SELECT_READ) ? _impl._recvTimeout.load() : _impl._sndTimeout.load());
 			_original = (stored != 0) ? stored : get();
 		}
 		return _original.value();
@@ -650,7 +650,7 @@ void SocketImpl::checkBrokenTimeout(SelectMode mode)
 {
 	if (_isBrokenTimeout)
 	{
-		Poco::Timespan timeout = (mode == SELECT_READ) ? _recvTimeout : _sndTimeout;
+		Poco::Timespan timeout((mode == SELECT_READ) ? _recvTimeout.load() : _sndTimeout.load());
 		if (timeout.totalMicroseconds() != 0)
 		{
 			if (!poll(timeout, mode))
@@ -1298,7 +1298,7 @@ int SocketImpl::getReceiveBufferSize()
 void SocketImpl::setSendTimeout(const Poco::Timespan& timeout)
 {
 	setTimeoutOption(SELECT_WRITE, timeout);
-	_sndTimeout = timeout;
+	_sndTimeout = timeout.totalMicroseconds();
 }
 
 
@@ -1313,7 +1313,7 @@ Poco::Timespan SocketImpl::getSendTimeout()
 	getOption(SOL_SOCKET, SO_SNDTIMEO, result);
 #endif
 	if (_isBrokenTimeout)
-		result = _sndTimeout;
+		result = Poco::Timespan(_sndTimeout.load());
 	return result;
 }
 
@@ -1321,7 +1321,7 @@ Poco::Timespan SocketImpl::getSendTimeout()
 void SocketImpl::setReceiveTimeout(const Poco::Timespan& timeout)
 {
 	setTimeoutOption(SELECT_READ, timeout);
-	_recvTimeout = timeout;
+	_recvTimeout = timeout.totalMicroseconds();
 }
 
 
@@ -1336,7 +1336,7 @@ Poco::Timespan SocketImpl::getReceiveTimeout()
 	getOption(SOL_SOCKET, SO_RCVTIMEO, result);
 #endif
 	if (_isBrokenTimeout)
-		result = _recvTimeout;
+		result = Poco::Timespan(_recvTimeout.load());
 	return result;
 }
 
