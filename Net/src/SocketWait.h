@@ -29,13 +29,18 @@ inline void endSocketWait(StreamSocket socket) noexcept
 {
 	try
 	{
+		// Without a receive timeout, the shutdown of a secure socket does not wait
+		// for the close_notify alert of the peer.
+		socket.setReceiveTimeout(Poco::Timespan());
 		// On Windows, a shutdown of the socket does not end a poll() that waits on it,
 		// and abortConnection() does not end one that begins later; a close ends both.
-		// Elsewhere not abortConnection(), which sends no TLS close_notify.
+		// Elsewhere, the shutdown of a secure socket sends its close_notify alert but
+		// ends only the sending direction; abortConnection() after it ends the wait.
 #if defined(_WIN32)
 		socket.close();
 #else
 		socket.shutdown();
+		socket.impl()->abortConnection();
 #endif
 	}
 	catch (...)
