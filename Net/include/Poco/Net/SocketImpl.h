@@ -683,8 +683,8 @@ private:
 		/// Throws an InvalidSocketException if no native socket is set.
 
 	std::atomic<poco_socket_t>  _sockfd;
-	Poco::Timespan _recvTimeout;
-	Poco::Timespan _sndTimeout;
+	std::atomic<Poco::Timespan::TimeDiff> _recvTimeout{0};
+	std::atomic<Poco::Timespan::TimeDiff> _sndTimeout{0};
 	std::atomic<bool> _blocking;
 	bool           _isBrokenTimeout;
 	std::atomic<int> _shutdowns{0};
